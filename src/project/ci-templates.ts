@@ -12,20 +12,31 @@
 export type CiProvider = 'github' | 'gitlab';
 export const CI_PROVIDERS: CiProvider[] = ['github', 'gitlab'];
 
-const INSTALL = 'npm install --global @cognigy/cgy@${{ vars.CGY_VERSION || \'1\' }}';
+// Actions pinned to a commit: a moved tag cannot change what runs with the secrets.
+const CHECKOUT = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1';
+const SETUP_NODE = 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0';
 
-// GitHub passes no secret to a step unless it is named. This hands every
-// secret whose name starts with CGY_ (the API keys and the variables the
+// GitHub passes no secret to a step unless it is named. The last step hands
+// every secret whose name starts with CGY_ (the API keys and the variables the
 // resource files use) to the later steps; environment secrets override
 // repository secrets, so each GitHub environment holds its own credentials.
-const GITHUB_SETUP = `      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # the whole history: drift and pull need the commit last deployed
-      - uses: actions/setup-node@v4
+//
+// cgy is installed first, in an empty folder: no file of the branch (an
+// .npmrc) decides what is installed. An exact version (the one that wrote the
+// pipeline, or the variable CGY_VERSION), without install scripts.
+function githubSetup(version: string, push: boolean): string {
+  return `      - uses: ${SETUP_NODE}
         with:
           node-version: 24
       - name: Install cgy
-        run: ${INSTALL}
+        working-directory: \${{ runner.temp }}
+        env:
+          CGY_VERSION: \${{ vars.CGY_VERSION || '${version}' }}
+        run: npm install --global --ignore-scripts "@cognigy/cgy@$CGY_VERSION"
+      - uses: ${CHECKOUT}
+        with:
+          fetch-depth: 0 # the whole history: drift and pull need the commit last deployed${push ? '' : `
+          persist-credentials: false # this job pushes nothing`}
       - name: Pass the CGY_* secrets to cgy
         env:
           SECRETS: \${{ toJSON(secrets) }}
@@ -36,8 +47,9 @@ const GITHUB_SETUP = `      - uses: actions/checkout@v4
               if (k.startsWith("CGY_")) out.push(k + "<<__CGY__\\n" + v + "\\n__CGY__");
             require("fs").appendFileSync(process.env.GITHUB_ENV, out.join("\\n") + "\\n");
           '`;
+}
 
-const githubPlan = `# NiCE Cognigy CLI: plan every pull request against staging.
+const githubPlan = (version: string): string => `# NiCE Cognigy CLI: plan every pull request against staging.
 # Written by \`cgy init --ci github\`. Docs: https://github.com/Cognigy/cgy/blob/main/docs/guide/pipelines.md
 name: Cognigy plan
 
@@ -51,15 +63,19 @@ permissions:
 jobs:
   plan:
     runs-on: ubuntu-latest
-    environment: staging # its secrets; keep this environment open to pull request branches
+    # Only what a plan needs: staging's API key (best a key of its own) and the
+    # variables of staging's overrides. Open to pull request branches; the
+    # 'staging' environment, with the credentials, is for main only.
+    environment: staging-plan
     steps:
-${GITHUB_SETUP}
+${githubSetup(version, false)}
       - name: Validate
         run: cgy validate --env staging
       - name: Plan
         run: |
           set +e
-          cgy plan --env staging --format markdown --detailed-exitcode > plan.md
+          # --trusted-ref: no plan when this branch changes where staging's key goes.
+          cgy plan --env staging --trusted-ref "origin/$BASE_REF" --format markdown --detailed-exitcode > plan.md
           code=$?
           set -e
           cat plan.md >> "$GITHUB_STEP_SUMMARY"
@@ -69,14 +85,17 @@ ${GITHUB_SETUP}
           if [ "$code" != 0 ] && [ "$code" != 4 ]; then exit "$code"; fi
         env:
           GH_TOKEN: \${{ github.token }}
+          BASE_REF: \${{ github.base_ref }}
 `;
 
-const githubDeploy = `# NiCE Cognigy CLI: deploy main to staging, then to production after approvals.
+const githubDeploy = (version: string): string => `# NiCE Cognigy CLI: deploy main to staging, then to production after approvals.
 # Written by \`cgy init --ci github\`. Docs: https://github.com/Cognigy/cgy/blob/main/docs/guide/pipelines.md
 #
 # GitHub environments: 'staging' and 'production' (with required reviewers),
-# each with its own CGY_* secrets: CGY_STAGING_API_KEY or CGY_PROD_API_KEY,
-# and the credentials the resource files use (see: cgy validate --env <env>).
+# both for main only, each with its own CGY_* secrets: CGY_STAGING_API_KEY or
+# CGY_PROD_API_KEY, and the credentials the resource files use (see: cgy
+# validate --env <env>). Keep CGY_* secrets out of the repository secrets:
+# pull request jobs get those too.
 name: Cognigy deploy
 
 on:
@@ -95,7 +114,7 @@ jobs:
       group: cognigy-staging
       cancel-in-progress: false
     steps:
-${GITHUB_SETUP}
+${githubSetup(version, true)}
       - name: Apply
         run: |
           cgy apply --env staging --yes
@@ -116,7 +135,7 @@ ${GITHUB_SETUP}
       group: cognigy-production
       cancel-in-progress: false
     steps:
-${GITHUB_SETUP}
+${githubSetup(version, true)}
       - name: Apply
         run: |
           cgy apply --env prod --yes
@@ -138,14 +157,14 @@ ${GITHUB_SETUP}
       group: cognigy-production
       cancel-in-progress: false
     steps:
-${GITHUB_SETUP}
+${githubSetup(version, true)}
       - name: Promote
         run: |
           cgy release --env prod --promote --commit "\${{ github.sha }}" --yes
           git push --force origin refs/tags/cgy/released/prod
 `;
 
-const githubRollback = `# NiCE Cognigy CLI: switch an environment's endpoints back to an earlier release.
+const githubRollback = (version: string): string => `# NiCE Cognigy CLI: switch an environment's endpoints back to an earlier release.
 # Written by \`cgy init --ci github\`. Docs: https://github.com/Cognigy/cgy/blob/main/docs/guide/pipelines.md
 name: Cognigy rollback
 
@@ -171,7 +190,7 @@ jobs:
       group: cognigy-\${{ inputs.environment == 'prod' && 'production' || 'staging' }}
       cancel-in-progress: false
     steps:
-${GITHUB_SETUP}
+${githubSetup(version, true)}
       - name: Roll back
         env:
           CGY_ROLLBACK_ENV: \${{ inputs.environment }}
@@ -181,19 +200,25 @@ ${GITHUB_SETUP}
           git push --force origin "refs/tags/cgy/released/$CGY_ROLLBACK_ENV"
 `;
 
-const gitlab = `# NiCE Cognigy CLI: plan merge requests; deploy main to staging, then to production.
+const gitlab = (version: string): string => `# NiCE Cognigy CLI: plan merge requests; deploy main to staging, then to production.
 # Written by \`cgy init --ci gitlab\`. Docs: https://github.com/Cognigy/cgy/blob/main/docs/guide/pipelines.md
 #
 # CI/CD variables (masked, protected), scoped to the GitLab environments
 # 'staging' and 'production': CGY_STAGING_API_KEY or CGY_PROD_API_KEY, and the
 # credentials the resource files use (see: cgy validate --env <env>).
-# CGY_GIT_PUSH_TOKEN: a project access token with write_repository, to push
-# the cgy/deployed/* and cgy/released/* tags.
+# For merge request plans, scoped to 'staging-plan' (masked, not protected:
+# merge request branches are not protected): only staging's API key (best a
+# key of its own) and the variables of staging's overrides.
+# CGY_GIT_PUSH_TOKEN (masked, protected): a project access token with
+# write_repository, to push the cgy/deployed/* and cgy/released/* tags.
+# CGY_VERSION (optional): the cgy version; default the one that wrote this file.
 
 default:
   image: node:24
   before_script:
-    - npm install --global @cognigy/cgy@\${CGY_VERSION:-1}
+    # In an empty folder: no file of the branch (an .npmrc) decides what is
+    # installed. An exact version, without install scripts.
+    - (cd "$(mktemp -d)" && npm install --global --ignore-scripts "@cognigy/cgy@\${CGY_VERSION:-${version}}")
     - git fetch --tags --force
 
 variables:
@@ -201,17 +226,21 @@ variables:
 
 stages: [plan, staging, production-stage, production-promote]
 
+# The token reaches git through a credential helper: not in the URL, where
+# git messages and the process list would show it.
 .push-tag: &push-tag
-  - git push --force "https://oauth2:\${CGY_GIT_PUSH_TOKEN}@\${CI_SERVER_HOST}/\${CI_PROJECT_PATH}.git" "refs/tags/$TAG"
+  - git -c credential.helper='!f() { echo username=oauth2; echo "password=$CGY_GIT_PUSH_TOKEN"; }; f' push --force "$CI_SERVER_URL/$CI_PROJECT_PATH.git" "refs/tags/$TAG"
 
 plan:
   stage: plan
-  environment: { name: staging, action: prepare }
+  environment: { name: staging-plan, action: prepare }
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   script:
     - cgy validate --env staging
-    - set +e; cgy plan --env staging --format markdown --detailed-exitcode | tee plan.md; code=$?; set -e
+    - git fetch origin "+refs/heads/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME:refs/remotes/origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    # --trusted-ref: no plan when this branch changes where staging's key goes.
+    - set +e; cgy plan --env staging --trusted-ref "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" --format markdown --detailed-exitcode | tee plan.md; code=$?; set -e
     - if [ "$code" = 3 ]; then echo "Staging changed in Cognigy since the last deploy; pull it into git first."; exit 3; fi
     - if [ "$code" != 0 ] && [ "$code" != 4 ]; then exit "$code"; fi
   artifacts:
@@ -280,12 +309,15 @@ rollback:
     - *push-tag
 `;
 
-/** The files a provider's template consists of, by path relative to the project root. */
-export function ciFiles(provider: CiProvider): Record<string, string> {
-  if (provider === 'gitlab') return { '.gitlab-ci.yml': gitlab };
+/**
+ * The files a provider's template consists of, by path relative to the project
+ * root. `version`: the cgy version the pipeline installs unless CGY_VERSION is set.
+ */
+export function ciFiles(provider: CiProvider, version: string): Record<string, string> {
+  if (provider === 'gitlab') return { '.gitlab-ci.yml': gitlab(version) };
   return {
-    '.github/workflows/cognigy-plan.yml': githubPlan,
-    '.github/workflows/cognigy-deploy.yml': githubDeploy,
-    '.github/workflows/cognigy-rollback.yml': githubRollback,
+    '.github/workflows/cognigy-plan.yml': githubPlan(version),
+    '.github/workflows/cognigy-deploy.yml': githubDeploy(version),
+    '.github/workflows/cognigy-rollback.yml': githubRollback(version),
   };
 }

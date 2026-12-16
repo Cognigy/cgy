@@ -215,6 +215,18 @@ function gitRun(cwd: string, args: string[], options: { input?: string; env?: No
   });
 }
 
+/**
+ * A file at a git ref, its path relative to `cwd`. `ref: false` when the ref
+ * names no commit in this clone; no `text` when the commit has no such file.
+ */
+export async function fileAtRef(cwd: string, ref: string, path: string): Promise<{ ref: boolean; text?: string }> {
+  if (ref.startsWith('-')) return { ref: false };
+  const commit = await gitRun(cwd, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
+  if (commit.code !== 0) return { ref: false };
+  const file = await gitRun(cwd, ['show', `${commit.stdout.trim()}:./${path}`]);
+  return file.code === 0 ? { ref: true, text: file.stdout } : { ref: true };
+}
+
 /** Whether git can make commits here (user.name and user.email are set). */
 export async function canCommit(cwd: string): Promise<boolean> {
   return (await gitRun(cwd, ['var', 'GIT_COMMITTER_IDENT'])).code === 0 && (await gitRun(cwd, ['var', 'GIT_AUTHOR_IDENT'])).code === 0;

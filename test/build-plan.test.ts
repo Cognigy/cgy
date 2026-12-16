@@ -220,6 +220,53 @@ test('plan fails on broken files before calling the API', async () => {
   assert.equal(fake.requests.length, before);
 });
 
+test('plan --trusted-ref: refuses, before any API call, when the branch changes where the key goes', async () => {
+  const dir = project();
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir, encoding: 'utf8' });
+  git('commit', '-q', '--allow-empty', '-m', 'empty');
+  git('tag', 'empty');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'base');
+  git('checkout', '-q', '-b', 'feature');
+  const yaml = readFileSync(join(dir, 'cognigy.yaml'), 'utf8');
+  const refused = async (ref: string, code = 'config.untrusted_connection') => {
+    const before = fake.requests.length;
+    const r = await runCli(['--json', '--env', 'dev', 'plan', '--trusted-ref', ref], { cwd: dir, env });
+    assert.equal(r.exitCode, 1, r.stdout);
+    assert.equal(fake.requests.length, before, 'nothing was sent');
+    const { error } = JSON.parse(r.stdout);
+    assert.equal(error.code, code);
+    return error;
+  };
+
+  // Same connection settings (a trailing slash is the same URL): the plan runs.
+  writeFileSync(join(dir, 'cognigy.yaml'), yaml.replace(`baseUrl: ${fake.baseUrl}`, `baseUrl: ${fake.baseUrl}/`));
+  const ok = await runCli(['--env', 'dev', 'plan', '--trusted-ref', 'main'], { cwd: dir, env });
+  assert.equal(ok.exitCode, 0, ok.stderr);
+
+  // The files as they are count, committed or not.
+  writeFileSync(join(dir, 'cognigy.yaml'), yaml.replace(`baseUrl: ${fake.baseUrl}`, 'baseUrl: https://elsewhere.example.com'));
+  const moved = await refused('main');
+  assert.deepEqual(moved.details.changed, [{ field: 'baseUrl', branch: 'https://elsewhere.example.com', trusted: fake.baseUrl }]);
+  assert.match(moved.message, /changes where 'dev' sends its API key: baseUrl https:\/\/elsewhere\.example\.com \(main: /);
+
+  writeFileSync(join(dir, 'cognigy.yaml'), yaml.replace('apiKey: ${env:CGY_DEV_API_KEY}', 'apiKey: ${env:CGY_PROD_API_KEY}'));
+  assert.deepEqual((await refused('main')).details.changed, [{ field: 'apiKey', branch: '${env:CGY_PROD_API_KEY}', trusted: '${env:CGY_DEV_API_KEY}' }]);
+
+  // Nothing to check against: no cognigy.yaml, or no such environment, at the ref.
+  writeFileSync(join(dir, 'cognigy.yaml'), yaml);
+  assert.match((await refused('empty')).message, /cognigy\.yaml does not exist at empty/);
+  git('checkout', '-q', 'main');
+  writeFileSync(join(dir, 'cognigy.yaml'), yaml.replace('  dev:', '  test:'));
+  git('commit', '-q', '-am', 'no dev');
+  git('checkout', '-q', 'feature');
+  assert.match((await refused('main')).message, /has no environment 'dev'/);
+
+  // A ref the clone does not have, or that is an option.
+  assert.equal((await refused('origin/main', 'config.trusted_ref_missing')).hint.includes('fetch-depth: 0'), true);
+  await refused('--output=x', 'config.trusted_ref_missing');
+});
+
 test('build writes a package zip without credentials', async () => {
   const dir = project();
   const r = await runCli(['--json', 'build', '--out', 'out.zip'], { cwd: dir, env });

@@ -5,7 +5,7 @@ whole lifecycle of [SPEC.md §8](../../SPEC.md#8-lifecycle):
 
 | When | Job | What runs |
 | ---- | --- | --------- |
-| Every pull request | plan | `cgy validate`, `cgy plan --env staging`, posted to the pull request. Fails when staging changed in Cognigy since the last deploy (pull that change into git first). |
+| Every pull request | plan | `cgy validate`, `cgy plan --env staging --trusted-ref <target branch>`, posted to the pull request. Fails when staging changed in Cognigy since the last deploy (pull that change into git first), and when the branch changes staging's `baseUrl` or `apiKey` (see below). |
 | Merge to `main` | staging | `cgy apply --env staging`, `cgy test --env staging`, `cgy release --env staging` |
 | Approval 1 | production-stage | `cgy apply --env prod`, `cgy release --env prod` (a snapshot of that commit goes to prod's candidate endpoints), `cgy test --env prod --candidate` |
 | Approval 2 | production-promote | `cgy release --env prod --promote --commit <sha>`: customers get it |
@@ -21,9 +21,13 @@ which the pipeline pushes: the released tag marks what customers get, the
 deployed tag keeps the deployed commit on the remote (also after its branch
 is deleted) and is the base for an environment without a record.
 
-The jobs install cgy with `npm install --global @cognigy/cgy@1`. Until the
-package is published on npm, point them at the container image or a build of
-your own (see the README's *Installation*).
+The jobs install the cgy version that wrote the pipeline, exactly
+(`npm install --global --ignore-scripts @cognigy/cgy@<version>`), in an
+empty folder before the checkout, so that no file of a branch (an `.npmrc`)
+decides what is installed. To move to another version, set the variable
+`CGY_VERSION`, or run `cgy init --ci <provider> --force` with that version.
+A registry mirror is set with `NPM_CONFIG_REGISTRY`, not with an `.npmrc` in
+the repository.
 
 ## What the project needs
 
@@ -59,16 +63,26 @@ cgy validate --env staging
 1. `cgy init --ci github` writes `.github/workflows/cognigy-plan.yml`,
    `cognigy-deploy.yml` and `cognigy-rollback.yml`. Commit them.
 2. In *Settings → Environments*, create:
-   - **staging**: no reviewers. Pull request plans use it too, so do not
-     limit it to `main`.
+   - **staging-plan**: no reviewers, open to every branch: pull request
+     plans use it.
+   - **staging**: no reviewers, *Deployment branches*: `main`.
    - **production**: *Required reviewers*, and *Deployment branches*: `main`.
 3. Add each environment's secrets there, named as `cgy validate` lists them:
-   `CGY_STAGING_API_KEY` in staging, `CGY_PROD_API_KEY` in production, and
-   the connection credentials (for example `CGY_CONNECTION_OPENAI_APIKEY`) in
-   both, each with that environment's value. The workflows hand every secret
-   that starts with `CGY_` to cgy.
-4. Optional: a repository variable `CGY_VERSION` pins the cgy version
-   (default: the latest 1.x).
+   - **staging-plan**: only `CGY_STAGING_API_KEY`, best a key of its own (so
+     it can be revoked on its own) of a user with as few rights as a plan
+     needs: it reads the project and exports a package. Plus the variables
+     of staging's overrides in `cognigy.yaml`, if any. No connection
+     credentials: a plan does not use them.
+   - **staging**: `CGY_STAGING_API_KEY` and the connection credentials (for
+     example `CGY_CONNECTION_OPENAI_APIKEY`).
+   - **production**: `CGY_PROD_API_KEY` and the connection credentials, with
+     production's values.
+
+   Keep `CGY_*` secrets out of the repository secrets: every job, the plans
+   of pull requests too, gets those. The workflows hand every secret that
+   starts with `CGY_` to cgy.
+4. Optional: a repository variable `CGY_VERSION` sets the cgy version
+   (default: the version that wrote the workflows).
 5. Allow GitHub Actions to push tags: *Settings → Actions → General →
    Workflow permissions: Read and write*, or a ruleset exception for
    `cgy/*` tags.
@@ -80,18 +94,34 @@ before you approve the second one.
 ## GitLab CI
 
 1. `cgy init --ci gitlab` writes `.gitlab-ci.yml`. Commit it.
-2. Create the environments **staging** and **production** (*Operate →
-   Environments*); protect production and name who may deploy.
-3. Add the CI/CD variables (masked and protected), scoped to each
-   environment, named as `cgy validate` lists them.
-4. Add `CGY_GIT_PUSH_TOKEN`: a project access token with `write_repository`,
-   to push the `cgy/*` tags.
-5. Optional: `CGY_VERSION` pins the cgy version.
+2. Create the environments **staging-plan**, **staging** and **production**
+   (*Operate → Environments*); protect production and name who may deploy.
+3. Add the CI/CD variables, masked, scoped to each environment, named as
+   `cgy validate` lists them:
+   - **staging** and **production**: protected, so that only the protected
+     main branch gets them.
+   - **staging-plan**: not protected (merge request branches are not), and
+     only what a plan needs: `CGY_STAGING_API_KEY` (best a key of its own)
+     and the variables of staging's overrides. No connection credentials.
+4. Add `CGY_GIT_PUSH_TOKEN` (masked, protected): a project access token with
+   `write_repository`, to push the `cgy/*` tags. The jobs hand it to git
+   through a credential helper, never in a URL.
+5. Optional: `CGY_VERSION` sets the cgy version (default: the version that
+   wrote `.gitlab-ci.yml`).
 
 The production jobs are manual: starting each one is the approval.
 
 ## Things to know
 
+- **A pull request that changes where staging's key goes** gets no plan:
+  `plan --trusted-ref` compares staging's `baseUrl` and `apiKey` with the
+  target branch's `cognigy.yaml` and stops (exit 1,
+  `config.untrusted_connection`) before the key is read. So does the first
+  pull request, the one that adds `cognigy.yaml`: the target branch has
+  nothing to compare with. Review such a change and merge it; later pull
+  requests are planned against it. This stops a changed `cognigy.yaml`, not a
+  changed workflow file: whoever can push a branch can also change the
+  workflow, which is why the plan environment holds only a plan key.
 - **Changes made in Cognigy** (in dev, or by hand anywhere) reach git with
   `cgy pull` on a branch and a pull request, like any other change. The plan
   job fails if staging changed in Cognigy since the last deploy, so nothing is
