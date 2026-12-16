@@ -6,41 +6,55 @@ on:
   release:
     types: [published]
 
+# Pull requests only build; only the release job may push to the registry.
 permissions:
   contents: read
-  packages: write
 
 jobs:
-  image:
-    name: Build (and on a release, push) the cgy image
+  build:
+    name: Build and smoke-test the cgy image
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          load: true
+          tags: cgy:test
+      - name: Smoke-test the image
+        run: docker run --rm cgy:test cgy --version
+
+  publish:
+    name: Build and push the cgy image
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - name: Tags
         id: tags
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          if [ "${{ github.event_name }}" = release ]; then
-            version="${GITHUB_REF_NAME#v}"
-            # Prereleases (x.y.z-beta.n) are tagged beta; final versions get the major version and latest.
-            if [[ "$version" == *-* ]]; then extra="$image:beta"; else extra="$image:${version%%.*},$image:latest"; fi
-            echo "tags=$image:$version,$extra" >> "$GITHUB_OUTPUT"
-          else
-            echo "tags=$image:pr-${{ github.event.number }}" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: docker/login-action@v3
-        if: github.event_name == 'release'
+          version="${GITHUB_REF_NAME#v}"
+          # Prereleases (x.y.z-beta.n) are tagged beta; final versions get the major version and latest.
+          if [[ "$version" == *-* ]]; then extra="$image:beta"; else extra="$image:${version%%.*},$image:latest"; fi
+          echo "tags=$image:$version,$extra" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
-          push: ${{ github.event_name == 'release' }}
-          load: ${{ github.event_name != 'release' }}
+          push: true
           tags: ${{ steps.tags.outputs.tags }}
-      - name: Smoke-test the image
-        if: github.event_name != 'release'
-        run: docker run --rm "${{ steps.tags.outputs.tags }}" cgy --version
