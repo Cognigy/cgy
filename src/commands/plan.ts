@@ -31,7 +31,7 @@ export const planCommand: CommandRegistrar = (program, context) => {
     .description('Show what `cgy apply` would change in an environment, like git diff between your files and Cognigy. Changes nothing.')
     .option('--format <format>', 'text or markdown (use --json for JSON)', 'text')
     .option('--detailed-exitcode', 'exit 4 when there are changes, 3 when applying would undo changes made in Cognigy', false)
-    .option('--trusted-ref <ref>', "refuse to run when the environment's baseUrl or apiKey differ from cognigy.yaml at this git ref (pull request jobs: the target branch)")
+    .option('--trusted-ref <ref>', "refuse to run when the environment's baseUrl, apiKey or projectRef differ from cognigy.yaml at this git ref (pull request jobs: the target branch)")
     .action(async (opts: PlanOptions) => {
       if (!['text', 'markdown'].includes(opts.format)) throw new UsageError(`Unknown --format '${opts.format}' (text or markdown)`);
       const { output, options, cwd, env } = context();

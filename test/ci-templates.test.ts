@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { parse } from 'yaml';
 import { CI_PROVIDERS, ciFiles } from '../src/project/ci-templates.js';
@@ -69,6 +70,27 @@ test('templates: exact version, no install scripts, pinned actions, least secret
   assert.match(gitlab, /--trusted-ref "refs\/remotes\/origin\/\$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"/);
   assert.doesNotMatch(gitlab, /oauth2:\$|:\$\{?CGY_GIT_PUSH_TOKEN\}?@/);
   assert.match(gitlab, /credential\.helper=/);
+});
+
+test("the templates pin each action at the commit this repository's workflows use", () => {
+  // Dependabot bumps .github/workflows, not the copies in ci-templates.ts: this keeps them in step.
+  const workflows = join(fileURLToPath(new URL('../..', import.meta.url)), '.github', 'workflows');
+  const used = new Map<string, string[]>();
+  for (const file of readdirSync(workflows)) {
+    for (const m of readFileSync(join(workflows, file), 'utf8').matchAll(/uses: ([\w.-]+\/[\w.-]+)@(\S+)(?: # (\S+))?/g)) {
+      used.set(m[1] as string, [...(used.get(m[1] as string) ?? []), `${m[2]} ${m[3] ?? ''}`.trim()]);
+    }
+  }
+  for (const text of Object.values(ciFiles('github', '0.1.0'))) {
+    for (const m of text.matchAll(/uses: ([\w.-]+\/[\w.-]+)@([0-9a-f]{40}) # (\S+)/g)) {
+      const pins = used.get(m[1] as string) ?? [];
+      assert.ok(pins.length > 0, `${m[1]} is not in .github/workflows, so Dependabot does not watch it`);
+      // A workflow still pinned by tag has no commit to compare with.
+      for (const pin of pins.filter((p) => /^[0-9a-f]{40} /.test(p))) {
+        assert.equal(`${m[2]} ${m[3]}`, pin, `${m[1]}: ci-templates.ts and .github/workflows pin different commits`);
+      }
+    }
+  }
 });
 
 test('GitLab tag push: the push token, also with the URL rewrite and credential helper of the runner', async () => {

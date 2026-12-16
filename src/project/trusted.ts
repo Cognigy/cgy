@@ -3,14 +3,15 @@ import { ConfigError } from '../errors.js';
 import { parseConfig, type EnvironmentConfig, type ProjectConfig } from './config.js';
 import { fileAtRef } from './git.js';
 
-/** The settings that decide where an environment's API key is sent, and which key. */
-const CONNECTION = ['baseUrl', 'apiKey'] as const;
+/** The settings that decide where an environment's API key is sent, which key, and which project it reads. */
+const CONNECTION = ['baseUrl', 'apiKey', 'projectRef'] as const;
 
 /**
  * For jobs that run a branch's files with an API key, such as the plan of a
- * pull request: refuses when the environment's `baseUrl` or `apiKey` differ
- * from `cognigy.yaml` at `ref` (the target branch), before any API call. A
- * branch then cannot send the key to another host (SPEC.md §8).
+ * pull request: refuses when the environment's `baseUrl`, `apiKey` or
+ * `projectRef` differ from `cognigy.yaml` at `ref` (the target branch), before
+ * any API call. A branch then cannot send the key to another host, nor show
+ * another project the key can read in the plan (SPEC.md §8).
  */
 export async function checkTrustedRef(config: ProjectConfig, env: EnvironmentConfig, ref: string): Promise<void> {
   const file = basename(config.path);
@@ -47,7 +48,7 @@ export async function checkTrustedRef(config: ProjectConfig, env: EnvironmentCon
   if (!trusted) return refuse(`${file} at ${ref} has no environment '${env.name}'`);
   const changed = CONNECTION.filter((f) => same(f, env[f]) !== same(f, trusted[f])).map((field) => ({ field, branch: env[field], trusted: trusted[field] }));
   if (changed.length > 0) {
-    refuse(`This branch changes where '${env.name}' sends its API key: ${changed.map((c) => `${c.field} ${c.branch} (${ref}: ${c.trusted})`).join(', ')}`, changed);
+    refuse(`This branch changes the connection of '${env.name}': ${changed.map((c) => `${c.field} ${c.branch} (${ref}: ${c.trusted})`).join(', ')}`, changed);
   }
 }
 

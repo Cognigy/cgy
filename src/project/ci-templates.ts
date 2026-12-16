@@ -74,7 +74,7 @@ ${githubSetup(version, false)}
       - name: Plan
         run: |
           set +e
-          # --trusted-ref: no plan when this branch changes where staging's key goes.
+          # --trusted-ref: no plan when this branch changes staging's baseUrl, apiKey or projectRef.
           # A full ref name: git would take a tag named origin/<branch> over the branch.
           cgy plan --env staging --trusted-ref "refs/remotes/origin/$BASE_REF" --format markdown --detailed-exitcode > plan.md
           code=$?
@@ -244,7 +244,7 @@ plan:
   script:
     - cgy validate --env staging
     - git fetch origin "+refs/heads/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME:refs/remotes/origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
-    # --trusted-ref: no plan when this branch changes where staging's key goes.
+    # --trusted-ref: no plan when this branch changes staging's baseUrl, apiKey or projectRef.
     # A full ref name: git would take a tag named origin/<branch> over the branch.
     - set +e; cgy plan --env staging --trusted-ref "refs/remotes/origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" --format markdown --detailed-exitcode | tee plan.md; code=$?; set -e
     - if [ "$code" = 3 ]; then echo "Staging changed in Cognigy since the last deploy; pull it into git first."; exit 3; fi

@@ -5,7 +5,7 @@ whole lifecycle of [SPEC.md §8](../../SPEC.md#8-lifecycle):
 
 | When | Job | What runs |
 | ---- | --- | --------- |
-| Every pull request | plan | `cgy validate`, `cgy plan --env staging --trusted-ref <target branch>`, posted to the pull request. Fails when staging changed in Cognigy since the last deploy (pull that change into git first), and when the branch changes staging's `baseUrl` or `apiKey` (see below). |
+| Every pull request | plan | `cgy validate`, `cgy plan --env staging --trusted-ref <target branch>`, posted to the pull request. Fails when staging changed in Cognigy since the last deploy (pull that change into git first), and when the branch changes staging's `baseUrl`, `apiKey` or `projectRef` (see below). |
 | Merge to `main` | staging | `cgy apply --env staging`, `cgy test --env staging`, `cgy release --env staging` |
 | Approval 1 | production-stage | `cgy apply --env prod`, `cgy release --env prod` (a snapshot of that commit goes to prod's candidate endpoints), `cgy test --env prod --candidate` |
 | Approval 2 | production-promote | `cgy release --env prod --promote --commit <sha>`: customers get it |
@@ -113,9 +113,9 @@ The production jobs are manual: starting each one is the approval.
 
 ## Things to know
 
-- **A pull request that changes where staging's key goes** gets no plan:
-  `plan --trusted-ref` compares staging's `baseUrl` and `apiKey` with the
-  target branch's `cognigy.yaml` and stops (exit 1,
+- **A pull request that changes staging's connection** gets no plan:
+  `plan --trusted-ref` compares staging's `baseUrl`, `apiKey` and
+  `projectRef` with the target branch's `cognigy.yaml` and stops (exit 1,
   `config.untrusted_connection`) before the key is read. So does the first
   pull request, the one that adds `cognigy.yaml`: the target branch has
   nothing to compare with. A reviewer checks such a change and merges it; later pull

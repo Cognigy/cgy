@@ -250,10 +250,14 @@ test('plan --trusted-ref: refuses, before any API call, when the branch changes 
   assert.deepEqual(moved.details.changed, [{ field: 'baseUrl', branch: 'https://elsewhere.example.com', trusted: fake.baseUrl }]);
   // AI clients follow hints: the hint must not tell them to merge.
   assert.match(moved.hint, /^A reviewer checks this change and merges the pull request/);
-  assert.match(moved.message, /changes where 'dev' sends its API key: baseUrl https:\/\/elsewhere\.example\.com \(main: /);
+  assert.match(moved.message, /changes the connection of 'dev': baseUrl https:\/\/elsewhere\.example\.com \(main: /);
 
   writeFileSync(join(dir, 'cognigy.yaml'), yaml.replace('apiKey: ${env:CGY_DEV_API_KEY}', 'apiKey: ${env:CGY_PROD_API_KEY}'));
   assert.deepEqual((await refused('main')).details.changed, [{ field: 'apiKey', branch: '${env:CGY_PROD_API_KEY}', trusted: '${env:CGY_DEV_API_KEY}' }]);
+
+  // Another project the key can read: its resources would be listed in the pull request.
+  writeFileSync(join(dir, 'cognigy.yaml'), yaml.replace(`projectRef: "${PROJECT_ID}"`, 'projectRef: Other'));
+  assert.deepEqual((await refused('main')).details.changed, [{ field: 'projectRef', branch: 'Other', trusted: PROJECT_ID }]);
 
   // Nothing to check against: no cognigy.yaml, or no such environment, at the ref.
   writeFileSync(join(dir, 'cognigy.yaml'), yaml);
