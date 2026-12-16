@@ -1,14 +1,19 @@
 import assert from 'node:assert/strict';
+import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { promisify } from 'node:util';
 import { parse } from 'yaml';
 import { CI_PROVIDERS, ciFiles } from '../src/project/ci-templates.js';
 import { cliVersion } from '../src/version.js';
 import { runCli } from './helpers.js';
 
 const INIT = ['init', '--base-url', 'https://api-trial.cognigy.ai', '--project-ref', 'support'];
+const run = promisify(execFile);
 const GLOBAL = new Set(['--env', '--json', '--yes', '--verbose', '--config']);
 
 test('pipeline templates are valid YAML', () => {
@@ -57,12 +62,47 @@ test('templates: exact version, no install scripts, pinned actions, least secret
   const plan = github['.github/workflows/cognigy-plan.yml'] as string;
   assert.match(plan, /environment: staging-plan$/m);
   assert.match(plan, /persist-credentials: false/);
-  assert.match(plan, /cgy plan --env staging --trusted-ref "origin\/\$BASE_REF"/);
+  // Full ref names: git takes a tag named origin/<branch> over the branch.
+  assert.match(plan, /cgy plan --env staging --trusted-ref "refs\/remotes\/origin\/\$BASE_REF"/);
   assert.doesNotMatch(github['.github/workflows/cognigy-deploy.yml'] as string, /persist-credentials: false/); // it pushes tags
   assert.match(gitlab, /environment: \{ name: staging-plan, action: prepare \}/);
-  assert.match(gitlab, /--trusted-ref "origin\/\$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"/);
+  assert.match(gitlab, /--trusted-ref "refs\/remotes\/origin\/\$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"/);
   assert.doesNotMatch(gitlab, /oauth2:\$|:\$\{?CGY_GIT_PUSH_TOKEN\}?@/);
   assert.match(gitlab, /credential\.helper=/);
+});
+
+test('GitLab tag push: the push token, also with the URL rewrite and credential helper of the runner', async () => {
+  const seen: string[] = [];
+  const server = createServer((req, res) => {
+    const auth = Buffer.from((req.headers.authorization ?? '').replace(/^Basic /, ''), 'base64').toString();
+    // No password yet (git first tries the user of the URL alone): ask for one, as GitLab does.
+    if (!/^[^:]+:.+/.test(auth)) {
+      res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="gitlab"' }).end();
+      return;
+    }
+    seen.push(auth);
+    res.writeHead(403).end();
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const serverUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  try {
+    const dir = mkdtempSync(join(tmpdir(), 'cgy-push-'));
+    const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: join(dir, 'no-global'), GIT_TERMINAL_PROMPT: '0' };
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, env, stdio: 'pipe' });
+    git('init', '-q', '-b', 'main');
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--allow-empty', '-m', 'a');
+    git('tag', 'cgy/deployed/staging');
+    // What GitLab Runner sets up in a clone: the job token through a URL rewrite and a credential helper.
+    git('config', `url.${serverUrl.replace('://', '://gitlab-ci-token:job-token@')}/.insteadOf`, `${serverUrl}/`);
+    git('config', 'credential.helper', '!f() { echo username=gitlab-ci-token; echo password=job-token; }; f');
+
+    const script = ['TAG=cgy/deployed/staging', ...(parse(ciFiles('gitlab', '0.1.0')['.gitlab-ci.yml'] as string)['.push-tag'] as string[])].join('\n');
+    await run('sh', ['-c', script], { cwd: dir, env: { ...env, CI_SERVER_URL: serverUrl, CI_PROJECT_PATH: 'group/project', CGY_GIT_PUSH_TOKEN: 'push-token' } }).catch(() => undefined);
+    assert.ok(seen.length > 0, 'git asked the server');
+    assert.deepEqual([...new Set(seen)], ['oauth2:push-token']);
+  } finally {
+    server.close();
+  }
 });
 
 test('init --ci github writes the workflows; existing files are kept unless --force', async () => {

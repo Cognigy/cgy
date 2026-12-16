@@ -15,10 +15,18 @@ const CONNECTION = ['baseUrl', 'apiKey'] as const;
 export async function checkTrustedRef(config: ProjectConfig, env: EnvironmentConfig, ref: string): Promise<void> {
   const file = basename(config.path);
   const at = await fileAtRef(dirname(config.path), ref, file);
-  if (!at.ref) {
+  if (at.ref === 'missing') {
     throw new ConfigError(`Git ref '${ref}' not found`, {
       code: 'config.trusted_ref_missing',
       hint: 'Fetch it first: the job needs the target branch (actions/checkout with fetch-depth: 0, or git fetch).',
+      details: { ref },
+    });
+  }
+  if (at.ref === 'ambiguous') {
+    // Whoever can push a tag named like the branch would decide what is trusted.
+    throw new ConfigError(`Git ref '${ref}' is ambiguous: a tag or branch has the same name`, {
+      code: 'config.trusted_ref_ambiguous',
+      hint: 'Pass the full name, for example refs/remotes/origin/main. Nothing was sent.',
       details: { ref },
     });
   }

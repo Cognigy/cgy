@@ -264,8 +264,18 @@ test('plan --trusted-ref: refuses, before any API call, when the branch changes 
   git('checkout', '-q', 'feature');
   assert.match((await refused('main')).message, /has no environment 'dev'/);
 
+  // A tag named like the remote-tracking branch: git would take the tag, so
+  // whoever can push tags would decide the baseline. Refused; the full name works.
+  writeFileSync(join(dir, 'cognigy.yaml'), yaml);
+  git('update-ref', 'refs/remotes/origin/main', 'main~1');
+  writeFileSync(join(dir, 'cognigy.yaml'), yaml.replace(`baseUrl: ${fake.baseUrl}`, 'baseUrl: https://elsewhere.example.com'));
+  git('commit', '-q', '-am', 'elsewhere');
+  git('tag', 'origin/main');
+  assert.match((await refused('origin/main', 'config.trusted_ref_ambiguous')).hint, /refs\/remotes\/origin\/main/);
+  assert.deepEqual((await refused('refs/remotes/origin/main')).details.changed.map((c: { field: string }) => c.field), ['baseUrl']);
+
   // A ref the clone does not have, or that is an option.
-  assert.equal((await refused('origin/main', 'config.trusted_ref_missing')).hint.includes('fetch-depth: 0'), true);
+  assert.equal((await refused('origin/no-such-branch', 'config.trusted_ref_missing')).hint.includes('fetch-depth: 0'), true);
   await refused('--output=x', 'config.trusted_ref_missing');
 });
 

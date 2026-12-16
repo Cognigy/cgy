@@ -75,7 +75,8 @@ ${githubSetup(version, false)}
         run: |
           set +e
           # --trusted-ref: no plan when this branch changes where staging's key goes.
-          cgy plan --env staging --trusted-ref "origin/$BASE_REF" --format markdown --detailed-exitcode > plan.md
+          # A full ref name: git would take a tag named origin/<branch> over the branch.
+          cgy plan --env staging --trusted-ref "refs/remotes/origin/$BASE_REF" --format markdown --detailed-exitcode > plan.md
           code=$?
           set -e
           cat plan.md >> "$GITHUB_STEP_SUMMARY"
@@ -227,9 +228,13 @@ variables:
 stages: [plan, staging, production-stage, production-promote]
 
 # The token reaches git through a credential helper: not in the URL, where
-# git messages and the process list would show it.
+# git messages and the process list would show it. The runner's own helpers
+# are reset (credential.helper=), and the URL names the user (oauth2@): the
+# runner rewrites the plain server URL to one with the job token, which
+# cannot push tags.
 .push-tag: &push-tag
-  - git -c credential.helper='!f() { echo username=oauth2; echo "password=$CGY_GIT_PUSH_TOKEN"; }; f' push --force "$CI_SERVER_URL/$CI_PROJECT_PATH.git" "refs/tags/$TAG"
+  - PUSH_URL="$(echo "$CI_SERVER_URL" | sed 's|://|://oauth2@|')/$CI_PROJECT_PATH.git"
+  - git -c credential.helper= -c credential.helper='!f() { echo username=oauth2; echo "password=$CGY_GIT_PUSH_TOKEN"; }; f' push --force "$PUSH_URL" "refs/tags/$TAG"
 
 plan:
   stage: plan
@@ -240,7 +245,8 @@ plan:
     - cgy validate --env staging
     - git fetch origin "+refs/heads/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME:refs/remotes/origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
     # --trusted-ref: no plan when this branch changes where staging's key goes.
-    - set +e; cgy plan --env staging --trusted-ref "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" --format markdown --detailed-exitcode | tee plan.md; code=$?; set -e
+    # A full ref name: git would take a tag named origin/<branch> over the branch.
+    - set +e; cgy plan --env staging --trusted-ref "refs/remotes/origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" --format markdown --detailed-exitcode | tee plan.md; code=$?; set -e
     - if [ "$code" = 3 ]; then echo "Staging changed in Cognigy since the last deploy; pull it into git first."; exit 3; fi
     - if [ "$code" != 0 ] && [ "$code" != 4 ]; then exit "$code"; fi
   artifacts:
