@@ -1,0 +1,6 @@
+$kind: intentTrainGroup
+flowReference: flow:999001f0-f784-47ca-a2d5-16c8cce457e9
+lexiconsInServiceMatcher: true
+localeReference: locale:en-US
+nluOptions: {}
+referenceId: 67ea9c11-737b-464a-9df3-346c26c0da2c

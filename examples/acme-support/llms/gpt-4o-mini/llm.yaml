@@ -1,0 +1,15 @@
+$kind: largeLanguageModel
+areFallbacksEnabled: false
+azureOpenAI: {}
+connectionId: 0ed4eb4b-ebc0-4fa6-8ea0-8b36eaef96bd
+fallbacks: []
+googleVertexAI: {}
+isCustomModel: false
+isDefault: false
+modelGroup: chat
+modelType: gpt-4o-mini
+name: gpt-4o-mini
+openAI: {}
+provider: openAI
+referenceId: 41fbe7e0-6a5d-411d-b9e2-55e741a5acb1
+resourceLevel: project

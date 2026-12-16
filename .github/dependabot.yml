@@ -1,0 +1,53 @@
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "09:00"
+    # Layer of protection against supply chain attacks (e.g., Sha1-Hulud) by waiting 7 days
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    ignore:
+      # Majors 9+ need conventional-changelog-writer 9, which no stable
+      # @semantic-release/release-notes-generator uses yet (14.x uses writer 8).
+      # Upgrading broke every release run. Remove once the generator moves on.
+      - dependency-name: "conventional-changelog-conventionalcommits"
+        update-types: ["version-update:semver-major"]
+      # Types must match the oldest supported Node.js (package.json engines: >=24),
+      # so APIs that only exist in newer Node versions fail at compile time.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    labels:
+      - "dependencies"
+      - "npm"
+    commit-message:
+      prefix: "npm"
+      prefix-development: "npm dev"
+      include: "scope"
+    groups:
+      minor-patch-updates:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "09:00"
+    # Layer of protection against supply chain attacks (e.g., Sha1-Hulud) by waiting 7 days
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "github-actions"
+    commit-message:
+      prefix: "github-actions"
+      include: "scope"
+

@@ -1,0 +1,8 @@
+$kind: knowledgeStore
+description: Answers to the questions Acme customers ask most
+language: en-US
+name: Acme FAQ
+sources:
+  - content:
+      $file: shipping-and-returns.ctxt
+    name: Shipping and returns

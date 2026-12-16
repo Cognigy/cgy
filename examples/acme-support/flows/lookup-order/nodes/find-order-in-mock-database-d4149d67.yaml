@@ -1,0 +1,20 @@
+$kind: nodeData
+analyticsLabel: null
+chartReference: chart@flow:f4dcd132-acde-4a50-b344-b35bba94db1e
+comment: ""
+commentColor: ""
+extension: "@cognigy/basic-nodes"
+isDisabled: false
+isEntryPoint: false
+label: Find Order In Mock Database
+localizedData:
+  - config:
+      code:
+        $file: ../code/find-order-in-mock-database-d4149d67.ts
+    localeReference: locale:en-US
+mock:
+  code: ""
+  isEnabled: false
+referenceId: d4149d67-e34f-4f47-8c1a-7137df19ff62
+resourceReference: flow:f4dcd132-acde-4a50-b344-b35bba94db1e
+type: code

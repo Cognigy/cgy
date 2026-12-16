@@ -1,0 +1,19 @@
+$kind: chart
+relations:
+  - _id: rel@nodeData:0c6d6cf0-a547-4284-9b70-5f5359e8de3c
+    children: []
+    next: nodeData:9c24aec9-2f61-471a-b5be-fb8adf9942cd
+    node: nodeData:0c6d6cf0-a547-4284-9b70-5f5359e8de3c
+  - _id: rel@nodeData:16d6383f-bf23-4a4f-bf9f-0d9d5d869137
+    children: []
+    next: nodeData:0c6d6cf0-a547-4284-9b70-5f5359e8de3c
+    node: nodeData:16d6383f-bf23-4a4f-bf9f-0d9d5d869137
+  - _id: rel@nodeData:9c24aec9-2f61-471a-b5be-fb8adf9942cd
+    children: []
+    next: nodeData:ec312fb9-ad36-4ac9-ba6b-e9999def620d
+    node: nodeData:9c24aec9-2f61-471a-b5be-fb8adf9942cd
+  - _id: rel@nodeData:ec312fb9-ad36-4ac9-ba6b-e9999def620d
+    children: []
+    next: null
+    node: nodeData:ec312fb9-ad36-4ac9-ba6b-e9999def620d
+resourceReference: flow:667a6c5b-5c93-46c8-828a-b62b1db155aa

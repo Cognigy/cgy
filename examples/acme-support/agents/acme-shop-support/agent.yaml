@@ -1,0 +1,39 @@
+$kind: aiAgentV2
+agentType: text
+guardrails:
+  safetySettings:
+    avoidCopyrightInfringements: true
+    avoidHarmfulContent: true
+    avoidUngroundedContent: true
+    preventJailbreakAndManipulation: true
+hooks:
+  preTurn:
+    - handler:
+        flowReferenceId: 999001f0-f784-47ca-a2d5-16c8cce457e9
+        kind: conversationFlow
+largeLanguageModelReferenceId: 41fbe7e0-6a5d-411d-b9e2-55e741a5acb1
+llmConfig:
+  temperature: 0.3
+localizedData:
+  - description:
+      $file: description.md
+    instructions:
+      $file: instructions.md
+    knowledge:
+      cognigyParameters:
+        stores:
+          - knowledgeStore:Acme FAQ
+        topK: 5
+      context: ""
+      onSearchFailure: answerAnyway
+      ragMode: always
+      ragType: cognigy
+    localeReferenceId: localeRef:en-US
+    name: Acme Shop Support
+    personaReferenceId: 7b037b02-0521-49c6-8721-2c1207884e3d
+    role: Customer support specialist for Acme
+    skillReferenceIds:
+      - 2ab7908a-2df3-4b0e-a7ab-27f53e7f5d4e
+    toolReferenceIds:
+      - aee0572b-4cba-4643-9625-3effd6b22ff4
+referenceId: 4df05d57-d746-4a9b-b7f4-2fe0b24150d1

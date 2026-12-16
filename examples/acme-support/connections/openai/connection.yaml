@@ -1,0 +1,8 @@
+$kind: connection
+extension: "@cognigy/generative-ai-provider"
+fields:
+  apiKey: ${env:CGY_CONNECTION_OPENAI_APIKEY}
+name: OpenAI
+referenceId: 0ed4eb4b-ebc0-4fa6-8ea0-8b36eaef96bd
+resourceLevel: project
+type: OpenAIProvider

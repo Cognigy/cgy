@@ -1,0 +1,26 @@
+# The Acme sample project for the NiCE Cognigy CLI (cgy).
+# Never put secrets here: the ${env:NAME} placeholders are read from your
+# shell or your CI system's secrets. See README.md.
+version: 1
+project: acme-support
+
+environments:
+  dev:
+    baseUrl: ${env:CGY_BASE_URL}
+    projectRef: Acme Support (dev)
+    apiKey: ${env:CGY_DEV_API_KEY}
+  staging:
+    baseUrl: ${env:CGY_BASE_URL}
+    projectRef: Acme Support (staging)
+    apiKey: ${env:CGY_STAGING_API_KEY}
+  prod:
+    baseUrl: ${env:CGY_BASE_URL}
+    projectRef: Acme Support (prod)
+    apiKey: ${env:CGY_PROD_API_KEY}
+    protected: true
+    release:
+      endpoints: [Acme Shop Support REST Endpoint]
+      candidate: [Acme Shop Support Test]
+
+knowledge:
+  stores: [Acme FAQ]

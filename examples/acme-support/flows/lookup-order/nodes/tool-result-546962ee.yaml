@@ -1,0 +1,20 @@
+$kind: nodeData
+analyticsLabel: null
+chartReference: chart@flow:f4dcd132-acde-4a50-b344-b35bba94db1e
+comment: ""
+commentColor: ""
+extension: "@cognigy/basic-nodes"
+isDisabled: false
+isEntryPoint: false
+label: Tool Result
+localizedData:
+  - config:
+      answer: "{{input.orderLookup}}"
+      shareConversationHistory: lastExchangeOnly
+    localeReference: locale:en-US
+mock:
+  code: ""
+  isEnabled: false
+referenceId: 546962ee-d1bd-4426-a2e6-306b14a428fe
+resourceReference: flow:f4dcd132-acde-4a50-b344-b35bba94db1e
+type: agentV2ResolveToolAction

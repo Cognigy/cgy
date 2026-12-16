@@ -1,0 +1,25 @@
+$kind: nodeData
+analyticsLabel: null
+chartReference: chart@flow:999001f0-f784-47ca-a2d5-16c8cce457e9
+comment: ""
+commentColor: ""
+extension: "@cognigy/basic-nodes"
+isDisabled: false
+isEntryPoint: false
+label: Continue to AI Agent
+localizedData:
+  - config:
+      customData: {}
+      dataMode: forward
+      text: "{{input.text}}"
+      turnContext:
+        refund_window_days: "30"
+        shop_name: Acme Home & Kitchen
+        today: "{{moment().format('YYYY-MM-DD')}}"
+    localeReference: locale:en-US
+mock:
+  code: ""
+  isEnabled: false
+referenceId: ee5c7a3d-4303-4af9-967d-7713ff54fdcf
+resourceReference: flow:999001f0-f784-47ca-a2d5-16c8cce457e9
+type: agentV2ContinueToAgent

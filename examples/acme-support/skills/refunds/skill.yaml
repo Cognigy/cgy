@@ -1,0 +1,9 @@
+$kind: aiAgentV2Skill
+bundledTools:
+  - df0df86d-fb67-4b78-8da6-74129aea0b04
+description: Use when a customer wants a refund or to return an order.
+instructions:
+  $file: instructions.md
+name: refunds
+referenceId: 2ab7908a-2df3-4b0e-a7ab-27f53e7f5d4e
+source: user

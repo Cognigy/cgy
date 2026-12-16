@@ -1,0 +1,1 @@
+Acme Home & Kitchen: a friendly online shop for home and kitchen goods. The brand is warm, practical and down to earth. Use plain language, avoid jargon, never pushy about sales.

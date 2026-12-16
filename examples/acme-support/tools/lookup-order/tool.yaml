@@ -1,0 +1,21 @@
+$kind: aiAgentV2Tool
+builtinSlug: execute-tool-flow
+description: Look up an Acme order by its order number (ACME-#####) to get its status, expected delivery date, items and total. Call it whenever the customer asks about an order and has given an order number.
+execution: native
+name: lookup_order
+parameters:
+  - description: referenceId of the Cognigy Flow to run. Must live in the same project as this agent.
+    key: flowReferenceId
+    mode: dynamic
+    name: flowReferenceId
+    type: string
+    value: f4dcd132-acde-4a50-b344-b35bba94db1e
+  - description: The order number, e.g. ACME-10001
+    key: orderId
+    mode: aiFilled
+    name: orderId
+    type: string
+    value: null
+referenceId: aee0572b-4cba-4643-9625-3effd6b22ff4
+source: builtin
+type: execute-tool-flow

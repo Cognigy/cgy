@@ -1,0 +1,20 @@
+$kind: nodeData
+analyticsLabel: null
+chartReference: chart@flow:667a6c5b-5c93-46c8-828a-b62b1db155aa
+comment: ""
+commentColor: ""
+extension: "@cognigy/basic-nodes"
+isDisabled: false
+isEntryPoint: false
+label: Apply Refund Policy
+localizedData:
+  - config:
+      code:
+        $file: ../code/apply-refund-policy-0c6d6cf0.ts
+    localeReference: locale:en-US
+mock:
+  code: ""
+  isEnabled: false
+referenceId: 0c6d6cf0-a547-4284-9b70-5f5359e8de3c
+resourceReference: flow:667a6c5b-5c93-46c8-828a-b62b1db155aa
+type: code

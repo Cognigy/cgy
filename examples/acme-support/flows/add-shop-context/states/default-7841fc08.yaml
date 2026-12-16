@@ -1,0 +1,7 @@
+$kind: flowState
+flowReference: flow:999001f0-f784-47ca-a2d5-16c8cce457e9
+intentReferences: []
+isDefault: true
+name: default
+referenceId: 7841fc08-b1e7-450e-ba2a-6fca2befbcbd
+type: blacklist

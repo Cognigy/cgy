@@ -1,0 +1,15 @@
+$kind: chart
+relations:
+  - _id: rel@nodeData:4e0c7bf6-aa28-443a-879d-cd743629bf8a
+    children: []
+    next: null
+    node: nodeData:4e0c7bf6-aa28-443a-879d-cd743629bf8a
+  - _id: rel@nodeData:545a94f0-7bec-4361-9b7a-a53fbcf52a26
+    children: []
+    next: nodeData:ee5c7a3d-4303-4af9-967d-7713ff54fdcf
+    node: nodeData:545a94f0-7bec-4361-9b7a-a53fbcf52a26
+  - _id: rel@nodeData:ee5c7a3d-4303-4af9-967d-7713ff54fdcf
+    children: []
+    next: nodeData:4e0c7bf6-aa28-443a-879d-cd743629bf8a
+    node: nodeData:ee5c7a3d-4303-4af9-967d-7713ff54fdcf
+resourceReference: flow:999001f0-f784-47ca-a2d5-16c8cce457e9

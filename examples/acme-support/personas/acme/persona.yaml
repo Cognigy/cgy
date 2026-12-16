@@ -1,0 +1,19 @@
+$kind: aiAgentV2Persona
+description:
+  $file: description.md
+image: ""
+imageOptimizedFormat: false
+name: Acme
+referenceId: 7b037b02-0521-49c6-8721-2c1207884e3d
+speakingStyle:
+  completeness: concise
+  customInstructions: ""
+  formality: casual
+  useCustomInstructions: false
+voiceConfig:
+  ttsDisableCache: false
+  ttsLabel: ElevenLabs - English
+  ttsLanguage: English
+  ttsModel: eleven_multilingual_v2
+  ttsVendor: ElevenLabs
+  ttsVoice: sarah_voice

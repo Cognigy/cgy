@@ -1,0 +1,14 @@
+$kind: scenario
+name: Shipping question
+agent: acme-shop-support
+persona:
+  name: Sam
+  description: A customer in Germany who writes short messages and wants to know about delivery before ordering.
+mission: Ask how long delivery takes and whether shipping is free for a 60 EUR order.
+maxTurns: 4
+runs: 2
+criteria:
+  - name: Delivery time
+    text: The assistant says standard delivery takes 3 to 5 business days.
+  - name: Free shipping
+    text: The assistant says shipping is free for orders of 50 EUR or more, so the 60 EUR order ships free.

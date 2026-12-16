@@ -1,0 +1,14 @@
+`version: 1`
+`tags: [shipping, returns]`
+
+Acme ships to the EU, the United Kingdom and Switzerland. Standard delivery takes 3 to 5 business days; express delivery takes 1 to 2 business days and costs 9.90 EUR.
+`topic: shipping`
+
+Shipping is free for orders of 50 EUR or more. Below that, standard shipping costs 4.90 EUR.
+`topic: shipping`
+
+Delivered orders can be returned within 30 days. Returns are free: the customer prints the return label from their order confirmation email.
+`topic: returns`
+
+Refunds go back to the original payment method within 5 business days after the return arrives at the Acme warehouse.
+`topic: returns`

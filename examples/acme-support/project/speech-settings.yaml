@@ -1,0 +1,8 @@
+$kind: vgProjectSpeechSettings
+data:
+  defaultSttCredentialReferenceId: null
+  defaultTtsCredentialReferenceId: null
+  speechAssignments: []
+schemaVersion: 1
+vgSourceId: vgProjectSpeechSettings@project
+vgType: vgProjectSpeechSettings

@@ -1,0 +1,15 @@
+$kind: largeLanguageModel
+areFallbacksEnabled: false
+azureOpenAI: {}
+connectionId: 0ed4eb4b-ebc0-4fa6-8ea0-8b36eaef96bd
+fallbacks: []
+googleVertexAI: {}
+isCustomModel: false
+isDefault: false
+modelGroup: embedding
+modelType: text-embedding-3-small
+name: text-embedding-3-small
+openAI: {}
+provider: openAI
+referenceId: 6c044f3a-d226-42be-9829-8116e5bb08ee
+resourceLevel: project

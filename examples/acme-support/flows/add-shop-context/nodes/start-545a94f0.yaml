@@ -1,0 +1,18 @@
+$kind: nodeData
+analyticsLabel: null
+chartReference: chart@flow:999001f0-f784-47ca-a2d5-16c8cce457e9
+comment: ""
+commentColor: ""
+extension: "@cognigy/basic-nodes"
+isDisabled: false
+isEntryPoint: true
+label: Start
+localizedData:
+  - config: {}
+    localeReference: locale:en-US
+mock:
+  code: ""
+  isEnabled: false
+referenceId: 545a94f0-7bec-4361-9b7a-a53fbcf52a26
+resourceReference: flow:999001f0-f784-47ca-a2d5-16c8cce457e9
+type: start

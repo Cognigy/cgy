@@ -1,0 +1,15 @@
+$kind: flowSettings
+continueExecutionAfterAttachedFlow: false
+continueExecutionAfterDefaultReply: false
+continueExecutionAfterNegativeConfirmation: false
+flowIntentMappingOrder: joint
+flowReference: flow:667a6c5b-5c93-46c8-828a-b62b1db155aa
+implicitSlotParsing: disabled
+lexiconSlotsWithSubMatches: false
+localeSettings: []
+passDefaultRepliesIntoFlow: false
+useAttachedFlowContinueAfterDefaultReply: true
+useAttachedFlowImplicitSlotParsing: false
+useAttachedFlowPassDefaultRepliesIntoFlow: true
+useAttachedFlowThresholds: true
+useIntentDefaultRepliesAsExamples: true

@@ -1,0 +1,58 @@
+$kind: endpoint
+active: true
+agentId: 4df05d57-d746-4a9b-b7f4-2fe0b24150d1
+channel: rest
+customIcon: ""
+dashbotApikey: ""
+dashbotPlatform: universal
+disableInputSanitization: false
+disableSkipUriTags: false
+enableMocking: false
+fileStorageSettings:
+  awsConnection: ""
+  azureConnection: ""
+  downloadLinkTtlInDays: 30
+  googleCloudConnection: ""
+  storageProvider: none
+flowId: ""
+foreignId: ""
+handoverSettings:
+  agentAssistSettings:
+    agentAssistConfigId: none
+    agentAssistFlowId: none
+    copilotAuthenticationMethod: default
+    copilotAuthenticationPublicKeys: []
+    copilotType: none
+    enableAgentCopilotAuthentication: false
+  provider: none
+  providerSettings: {}
+localeId: ""
+maskAnalytics: false
+maskIPAddress: false
+maskLogging: false
+name: Acme Shop Support REST Endpoint
+nluConnectorId: cognigy
+settings: {}
+sipConnectivityInfo: {}
+storeDataPayload: false
+targetType: agent
+transformer:
+  abortOnError: false
+  transformer:
+    $file: transformer.ts
+translationSettings:
+  alwaysRemoveNoTranslateMarker: false
+  flowLanguage: en
+  formality: default
+  glossaryId: ""
+  glossaryIdInput: ""
+  inputLanguage: auto
+  noTranslateMarker: "**"
+  padPayloads: true
+  setInputLanguageOnExecutionCount: 2
+  translationEnabled: false
+useAnalytics: true
+useContactProfiles: true
+useConversations: true
+useDashbotAnalytics: false
+webrtcClient: false

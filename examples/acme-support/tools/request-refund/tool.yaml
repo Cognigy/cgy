@@ -1,0 +1,27 @@
+$kind: aiAgentV2Tool
+builtinSlug: execute-tool-flow
+description: Submit a refund request for a delivered Acme order. Returns whether it was approved, the refund ID and amount, or why it was declined.
+execution: native
+name: request_refund
+parameters:
+  - description: referenceId of the Cognigy Flow to run. Must live in the same project as this agent.
+    key: flowReferenceId
+    mode: dynamic
+    name: flowReferenceId
+    type: string
+    value: 667a6c5b-5c93-46c8-828a-b62b1db155aa
+  - description: The order number, e.g. ACME-10003
+    key: orderId
+    mode: aiFilled
+    name: orderId
+    type: string
+    value: null
+  - description: The customer's reason for the refund, in a few words
+    key: reason
+    mode: aiFilled
+    name: reason
+    type: string
+    value: null
+referenceId: df0df86d-fb67-4b78-8da6-74129aea0b04
+source: builtin
+type: execute-tool-flow

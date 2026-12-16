@@ -1,0 +1,60 @@
+# Dependencies
+node_modules/
+vendor/
+*.pyc
+__pycache__/
+*.egg-info/
+dist/
+build/
+
+# IDE and Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment variables (API keys): every .env file
+.env
+.env.*
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS generated files
+Thumbs.db
+.DS_Store
+
+# Build outputs
+dist/
+build/
+out/
+target/
+*.jar
+*.war
+*.ear
+
+# Test coverage
+coverage/
+*.coverage
+.nyc_output/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Claude Code — local/per-user settings and credentials (team-shared settings.json is committed)
+.claude/settings.local.json
+.claude/.credentials*
+.claude/worktrees/
+
+
+# Cognigy package exports (contain encrypted credentials)
+*.zip
+dist-test/
