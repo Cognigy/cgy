@@ -7,11 +7,13 @@ import { decideActions } from '../project/apply.js';
 import { deployedState } from '../project/deployed.js';
 import { blockingDrift, detectDrift, renderDriftMarkdown, renderDriftText, settleDeployed, type Drift } from '../project/drift.js';
 import { computePlan, hasChanges, renderPlanMarkdown, renderPlanText, type Plan } from '../project/plan.js';
+import { checkTrustedRef } from '../project/trusted.js';
 import { findProject } from './status.js';
 
 interface PlanOptions {
   format: string;
   detailedExitcode: boolean;
+  trustedRef?: string;
 }
 
 export interface PlanResult extends Plan {
@@ -29,11 +31,15 @@ export const planCommand: CommandRegistrar = (program, context) => {
     .description('Show what `cgy apply` would change in an environment, like git diff between your files and Cognigy. Changes nothing.')
     .option('--format <format>', 'text or markdown (use --json for JSON)', 'text')
     .option('--detailed-exitcode', 'exit 4 when there are changes, 3 when applying would undo changes made in Cognigy', false)
+    .option('--trusted-ref <ref>', "refuse to run when the environment's baseUrl, apiKey or projectRef differ from cognigy.yaml at this git ref (pull request jobs: the target branch)")
     .action(async (opts: PlanOptions) => {
       if (!['text', 'markdown'].includes(opts.format)) throw new UsageError(`Unknown --format '${opts.format}' (text or markdown)`);
       const { output, options, cwd, env } = context();
       const config = loadConfig(findConfig(cwd, options.config));
-      const environment = resolveEnvironment(selectEnvironment(config, options.env), env);
+      const selected = selectEnvironment(config, options.env);
+      // Before the key is read: a branch must not decide where it is sent.
+      if (opts.trustedRef !== undefined) await checkTrustedRef(config, selected, opts.trustedRef);
+      const environment = resolveEnvironment(selected, env);
 
       // Desired first, so file problems fail before any API call.
       const desired = desiredState(config, environment.name, env);

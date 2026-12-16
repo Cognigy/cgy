@@ -5,6 +5,7 @@ import type { CommandRegistrar } from '../main.js';
 import { CONFIG_FILE, parseConfig } from '../project/config.js';
 import { GITIGNORE_LINES, RESOURCE_FOLDERS, apiKeyVariable } from '../project/layout.js';
 import { CI_PROVIDERS, ciFiles, type CiProvider } from '../project/ci-templates.js';
+import { cliVersion } from '../version.js';
 import { AI_SKILL_PATHS, aiSkillFiles } from '../project/ai-skill.js';
 
 interface InitOptions {
@@ -152,7 +153,7 @@ function writeFiles(root: string, files: Record<string, string>, force: boolean)
 
 /** Writes the provider's pipeline files; existing ones are kept unless `force`. */
 export function writeCi(root: string, provider: CiProvider, force: boolean): WrittenFiles & { provider: CiProvider } {
-  return { provider, ...writeFiles(root, ciFiles(provider), force) };
+  return { provider, ...writeFiles(root, ciFiles(provider, cliVersion()), force) };
 }
 
 /** Writes the skill for AI coding clients (src/project/ai-skill.ts); existing files are kept unless `force`. */

@@ -135,6 +135,13 @@ test('the skill shows every resource folder and keeps the safety rules', () => {
   // validate does not check the variables of resource files (D3 in #66).
   assert.match(TEXT, /does not check the `CGY_CONNECTION_\*` and `CGY_ENDPOINT_\*` variables/);
   assert.doesNotMatch(TEXT, /no credentials/);
+  // An AI client follows error hints: nothing may lead it to merge its own pull request.
+  assert.match(TEXT, /Never merge a pull request: a reviewer does/);
+  // Where the keys go is a reviewer's decision (cgy plan --trusted-ref in the pipelines).
+  assert.match(TEXT, /Never change an environment's `baseUrl`, `apiKey`, `projectRef` or `protected`[^\n]*pipeline files/);
+  assert.match(TEXT, /`config\.untrusted_connection`\), that is for a reviewer: do not work around it/);
+  // Flow agents are not managed (README: "Flow agents are not supported").
+  assert.match(TEXT, /Flow agents [^\n]*are not in the files: `cgy` does not pull, deploy or delete them/);
 });
 
 test('the loop ends with a commit and a pull request, and never deploys', () => {

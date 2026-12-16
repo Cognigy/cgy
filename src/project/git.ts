@@ -215,6 +215,24 @@ function gitRun(cwd: string, args: string[], options: { input?: string; env?: No
   });
 }
 
+/**
+ * A file at a git ref, its path relative to `cwd`. `ref: 'missing'` when the
+ * ref names no commit in this clone; `'ambiguous'` when it names more than one
+ * ref (a tag `origin/main` and the remote-tracking branch: git silently takes
+ * the tag); no `text` when the commit has no such file.
+ */
+export async function fileAtRef(cwd: string, ref: string, path: string): Promise<{ ref: 'ok' | 'missing' | 'ambiguous'; text?: string }> {
+  if (ref.startsWith('-')) return { ref: 'missing' };
+  const commit = await gitRun(cwd, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
+  if (commit.code !== 0) return { ref: 'missing' };
+  // The places git looks for a short name, in its order (git help revisions).
+  const refs = new Set((await gitRun(cwd, ['for-each-ref', '--format=%(refname)'])).stdout.split('\n'));
+  const candidates = [ref, `refs/${ref}`, `refs/tags/${ref}`, `refs/heads/${ref}`, `refs/remotes/${ref}`, `refs/remotes/${ref}/HEAD`];
+  if (candidates.filter((c) => refs.has(c)).length > 1) return { ref: 'ambiguous' };
+  const file = await gitRun(cwd, ['show', `${commit.stdout.trim()}:./${path}`]);
+  return file.code === 0 ? { ref: 'ok', text: file.stdout } : { ref: 'ok' };
+}
+
 /** Whether git can make commits here (user.name and user.email are set). */
 export async function canCommit(cwd: string): Promise<boolean> {
   return (await gitRun(cwd, ['var', 'GIT_COMMITTER_IDENT'])).code === 0 && (await gitRun(cwd, ['var', 'GIT_AUTHOR_IDENT'])).code === 0;

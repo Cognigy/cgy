@@ -220,7 +220,7 @@ tests/scenarios/<name>.yaml            Simulator scenarios for cgy test
 | `cgy status` | Show the environment: the project, the commit last deployed to it, the release customers (and the candidate) get, the git state, and what was changed in Cognigy since the deploy (drift). |
 | `cgy pull` | Bring the environment's resources into the files: merges the changes made in Cognigy since the last deploy into your branch (see [Pulling](#pulling-changes-made-in-cognigy)). `--force` writes the environment over the files instead; `--dry-run` shows what differs. |
 | `cgy add <type> <name>` | Add a skill, agent, persona, tool, flow or MCP server as files, with every field the platform expects. See below. |
-| `cgy plan` | Dry run of `apply`: compares the files with the environment, like `git diff`, and lists what `apply` would create, update, rename and delete. It also shows what changed in Cognigy since the last deploy (drift). Changes nothing. `--format text\|markdown`, `--detailed-exitcode` (exit 4 when there are changes, 3 when applying would undo changes made in Cognigy, for CI). |
+| `cgy plan` | Dry run of `apply`: compares the files with the environment, like `git diff`, and lists what `apply` would create, update, rename and delete. It also shows what changed in Cognigy since the last deploy (drift). Changes nothing. `--format text\|markdown`, `--detailed-exitcode` (exit 4 when there are changes, 3 when applying would undo changes made in Cognigy, for CI), `--trusted-ref <ref>` (for pull request jobs: stop, before the API key is read, when the environment's `baseUrl`, `apiKey` or `projectRef` differ from `cognigy.yaml` at that git ref). |
 | `cgy apply` | Make the environment match the files. Shows the plan and needs `--yes` to make changes. Refuses to undo changes made in Cognigy unless `--discard-drift`. Warns when the commit is older than the deployed one or on another branch without it, and refuses it for protected environments unless `--allow-older`. In a protected environment it deletes endpoints only with `--delete-endpoints`. `--no-verify` skips the check afterwards. |
 | `cgy build` | Write the package that `apply` would import (`--out <file>`), for inspection. |
 | `cgy knowledge copy` | Copy a knowledge store from one environment to another, content and embeddings included. See [Knowledge](#knowledge). |
@@ -683,6 +683,8 @@ criteria:                      # judged by an LLM
 whole lifecycle:
 
 - **Pull request:** `validate` and `plan --env staging`, posted as a comment.
+  The plan job gets only staging's API key, and refuses to run when the
+  branch changes staging's `baseUrl`, `apiKey` or `projectRef` (`--trusted-ref`).
 - **Merge to main:** `apply`, `test` and `release` in staging.
 - **Approval 1:** `apply` in prod, `release` to prod's candidate endpoints,
   `test --candidate`.
