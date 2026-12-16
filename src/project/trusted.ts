@@ -25,7 +25,7 @@ export async function checkTrustedRef(config: ProjectConfig, env: EnvironmentCon
   const refuse = (message: string, changed: Array<{ field: string; branch: string; trusted?: string }> = []): never => {
     throw new ConfigError(message, {
       code: 'config.untrusted_connection',
-      hint: `Review the change and merge it: later branches are checked against ${ref} with it. Nothing was sent.`,
+      hint: `A reviewer checks this change and merges the pull request; later branches are checked against ${ref} with it. Nothing was sent.`,
       details: { ref, environment: env.name, changed },
     });
   };

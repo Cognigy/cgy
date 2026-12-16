@@ -118,7 +118,7 @@ The production jobs are manual: starting each one is the approval.
   target branch's `cognigy.yaml` and stops (exit 1,
   `config.untrusted_connection`) before the key is read. So does the first
   pull request, the one that adds `cognigy.yaml`: the target branch has
-  nothing to compare with. Review such a change and merge it; later pull
+  nothing to compare with. A reviewer checks such a change and merges it; later pull
   requests are planned against it. This stops a changed `cognigy.yaml`, not a
   changed workflow file: whoever can push a branch can also change the
   workflow, which is why the plan environment holds only a plan key.
