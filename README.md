@@ -57,26 +57,35 @@ cgy knowledge copy faq --from dev --to staging --yes   # copy a knowledge store
 
 ## Installation
 
-Not yet published to npm. Until then, install from source (Node.js 24 or
-later):
+Node.js 24 or later:
+
+```bash
+npm install --global @cognigy/cgy
+cgy --version
+```
+
+While cgy is on 0.x, a minor version may change commands or output: pin
+`@cognigy/cgy@0.1` (or an exact version) in scripts. The pipelines `cgy init
+--ci` writes install the exact version that wrote them.
+
+From source:
 
 ```bash
 git clone https://github.com/Cognigy/cgy.git
-cd cli
+cd cgy
 npm ci
 npm run build
 npm link            # makes `cgy` available on your PATH
-cgy --version
 ```
 
 ### Container image
 
 For CI systems without Node.js, each release is also an image
-(`ghcr.io/cognigy/cgy:<version>`, `:beta` for prereleases, `:1` and `:latest`
-for final versions). It has `cgy` and git; run commands in the checkout:
+(`ghcr.io/cognigy/cgy:<version>`, `:<major>.<minor>` while on 0.x, `:<major>`
+from 1.0, and `:latest`). It has `cgy` and git; run commands in the checkout:
 
 ```bash
-docker run --rm -v "$PWD:/work" -e CGY_STAGING_API_KEY ghcr.io/cognigy/cgy:beta cgy plan --env staging
+docker run --rm -v "$PWD:/work" -e CGY_STAGING_API_KEY ghcr.io/cognigy/cgy:0.1 cgy plan --env staging
 ```
 
 ### Behind a corporate proxy

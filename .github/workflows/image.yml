@@ -45,8 +45,10 @@ jobs:
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           version="${GITHUB_REF_NAME#v}"
-          # Prereleases (x.y.z-beta.n) are tagged beta; final versions get the major version and latest.
-          if [[ "$version" == *-* ]]; then extra="$image:beta"; else extra="$image:${version%%.*},$image:latest"; fi
+          # The line a pin can follow: major.minor while on 0.x (a minor version may
+          # break), the major version from 1.0 on; and latest.
+          if [[ "$version" == 0.* ]]; then line="${version%.*}"; else line="${version%%.*}"; fi
+          extra="$image:$line,$image:latest"
           echo "tags=$image:$version,$extra" >> "$GITHUB_OUTPUT"
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:

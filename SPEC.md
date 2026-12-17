@@ -621,8 +621,8 @@ new projects. The guides are `docs/guide/getting-started.md` and
 `docs/guide/pipelines.md`.
 The container image (M5) is built from the `Dockerfile` on every pull request
 that touches it and pushed to `ghcr.io/cognigy/cgy` for every release:
-`<version>`, `beta` for prereleases, `<major>` and `latest` for final
-versions. It has Node.js, git (any checkout counts as safe) and `cgy`, and no
+`<version>`, `<major>.<minor>` while on 0.x, `<major>` from 1.0, and
+`latest`. It has Node.js, git (any checkout counts as safe) and `cgy`, and no
 entrypoint, so CI systems run their own shell in it.
 
 ## 13. Open questions
@@ -688,3 +688,4 @@ flow, connection, LLM) is deleted remotely and restored by `apply`. Remaining: t
 | 2026-11-28 | Development releases are prereleases from `main` (`x.y.z-beta.n`); final releases come from the `release` branch. |
 | 2026-11-28 | Published publicly on npm as `@cognigy/cli` under the Cognigy Commercial License, like the earlier CLI. |
 | 2026-12-16 | Developed in the public repository `Cognigy/cgy` and published on npm as `@cognigy/cgy` (replaces `@cognigy/cli`); the first public version is 0.1.0. |
+| 2026-12-17 | Releases come from `main` only, without prereleases (replaces the beta channel and the `release` branch of 2026-11-28): every `feat`/`fix` merged is published to npm with provenance (trusted publishing), and `CHANGELOG.md` and the version are committed back. The tarball carries `npm-shrinkwrap.json`. Releasing: `docs/releasing.md`. |

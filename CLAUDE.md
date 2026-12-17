@@ -39,8 +39,10 @@ TODO and an issue.
   release.
 - **Do not hand-edit `CHANGELOG.md` or bump `package.json#version`** — both are
   owned by `semantic-release`.
-- **Release channels:** merges to `main` publish prereleases (`x.y.z-beta.n`);
-  final versions are released by merging `main` into `release`.
+- **Releases:** every merge to `main` with a `feat`/`fix`/... commit publishes
+  the next version to npm (no prereleases, no release branch); see
+  `docs/releasing.md`. While on 0.x a breaking change still makes semantic-
+  release jump to 1.0.0: discuss before merging a `feat!` or `BREAKING CHANGE`.
 - **PRs** fill out `.github/PULL_REQUEST_TEMPLATE.md` and link the issue
   (`Fixes #123`). Issue templates live in `.github/ISSUE_TEMPLATE/`.
 - **Code ownership** is in `.github/CODEOWNERS`.
