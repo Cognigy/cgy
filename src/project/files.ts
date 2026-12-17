@@ -78,6 +78,20 @@ function localeName(value: unknown): string | undefined {
   return typeof value === 'string' && /^locale(Ref)?:/.test(value) ? value.slice(value.indexOf(':') + 1) : undefined;
 }
 
+/**
+ * A locale name as part of a file name. Usual names stay as they are
+ * (`en-US`); any other name is slugged, so that a name with `/`, `..` or a
+ * space never becomes a path. Two locales that end up with the same part get
+ * a number, so that neither file overwrites the other.
+ */
+function localePart(loc: string, used: Set<string>): string {
+  const base = /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(loc) ? loc : slug(loc, 'locale');
+  let part = base;
+  for (let i = 2; used.has(part.toLowerCase()); i++) part = `${base}-${i}`;
+  used.add(part.toLowerCase());
+  return part;
+}
+
 export function renderFiles(docs: NormalizedDoc[]): FileSet {
   return renderFilesWithOwners(docs).files;
 }
@@ -184,12 +198,14 @@ function extractText(type: string, doc: Obj, dir: string, files: FileSet): void 
   // Agents keep their text per locale in localizedData.
   if (Array.isArray(doc.localizedData)) {
     const many = doc.localizedData.length > 1;
+    const used = new Set<string>();
     for (const entry of doc.localizedData) {
       if (!isObj(entry)) continue;
-      const loc = localeName(entry.localeReferenceId ?? entry.localeReference);
+      const name0 = localeName(entry.localeReferenceId ?? entry.localeReference);
+      const loc = many && name0 ? localePart(name0, used) : undefined;
       for (const f of fields) {
         if (typeof entry[f] !== 'string') continue;
-        const name = many && loc ? `${f}.${loc}.md` : `${f}.md`;
+        const name = loc ? `${f}.${loc}.md` : `${f}.md`;
         files.set(`${dir}/${name}`, { kind: 'text', text: entry[f] as string });
         entry[f] = { $file: name };
       }
@@ -207,10 +223,12 @@ function extractText(type: string, doc: Obj, dir: string, files: FileSet): void 
 function extractCode(doc: Obj, flowDir: string, base: string, files: FileSet): void {
   if (doc.type !== 'code' || !Array.isArray(doc.localizedData)) return;
   const many = doc.localizedData.length > 1;
+  const used = new Set<string>();
   for (const entry of doc.localizedData) {
     if (!isObj(entry) || !isObj(entry.config) || typeof entry.config.code !== 'string') continue;
-    const loc = localeName(entry.localeReference);
-    const file = many && loc ? `${base}.${loc}.ts` : `${base}.ts`;
+    const name = localeName(entry.localeReference);
+    const loc = many && name ? localePart(name, used) : undefined;
+    const file = loc ? `${base}.${loc}.ts` : `${base}.ts`;
     files.set(`${flowDir}/code/${file}`, { kind: 'text', text: entry.config.code });
     entry.config.code = { $file: `../code/${file}` };
   }
