@@ -1,6 +1,6 @@
 {
   "name": "@cognigy/cgy",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "NiCE Cognigy CLI: git-native CLI to pull, plan, apply, test and release NiCE Cognigy projects",
   "type": "module",
   "bin": {
@@ -16,7 +16,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node --eval \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
     "type-check": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "test": "tsc -p tsconfig.json && node --test \"dist-test/**/*.test.js\"",

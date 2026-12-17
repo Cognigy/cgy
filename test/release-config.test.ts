@@ -29,3 +29,31 @@ test('releases: from main, published with provenance and the shrinkwrap, committ
   assert.equal((pkg.repository as { url: string }).url, 'https://github.com/Cognigy/cgy', 'trusted publishing and provenance compare it exactly');
   assert.match(read('.gitignore'), /^npm-shrinkwrap\.json$/m);
 });
+
+test('releases: the commit analyser with our rules gives the documented version bumps', async () => {
+  const config = JSON.parse(read('.releaserc.json')) as { plugins: Array<string | [string, Record<string, unknown>]> };
+  const entry = config.plugins.find((p) => Array.isArray(p) && p[0] === '@semantic-release/commit-analyzer') as [string, Record<string, unknown>];
+  // A variable specifier: the plugin has no type declarations.
+  const name = '@semantic-release/commit-analyzer';
+  const { analyzeCommits } = (await import(name)) as {
+    analyzeCommits: (config: Record<string, unknown>, context: Record<string, unknown>) => Promise<string | null>;
+  };
+  const cwd = new URL('.', root).pathname;
+  const logger = { log: () => undefined };
+  const bump = (message: string) => analyzeCommits(entry[1], { cwd, logger, options: {}, commits: [{ hash: '1', message }] });
+
+  // Custom rules replace the defaults, so without an explicit breaking rule these were minor.
+  assert.equal(await bump('feat!: drop the old option'), 'major');
+  assert.equal(await bump('feat: new option\n\nBREAKING CHANGE: the old option is gone'), 'major');
+  assert.equal(await bump('fix!: change an exit code'), 'major');
+  assert.equal(await bump('feat: add an option'), 'minor');
+  assert.equal(await bump('fix: a bug'), 'patch');
+  assert.equal(await bump('docs: a typo'), 'patch');
+  assert.equal(await bump('chore: tidy up'), null);
+  assert.equal(await bump('ci: pin an action'), null);
+});
+
+test('releases: the build starts from an empty dist/, so a publish carries no outputs of deleted sources', () => {
+  const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
+  assert.match(pkg.scripts.build ?? '', /^node --eval "require\('node:fs'\)\.rmSync\('dist', \{ recursive: true, force: true \}\)" && tsc /);
+});

@@ -30,7 +30,10 @@ token in the repository. Only the `release` job can mint the OIDC token
 (`id-token: write`) and hold the app token. The tests and linters, with
 their dependencies, run in `verify`.
 
-Never bump `package.json#version` or edit `CHANGELOG.md` by hand.
+Never bump `package.json#version` or edit `CHANGELOG.md` by hand. The one
+exception is the first release: `package.json` was set to 0.1.0 by hand once,
+so that the commit published and tagged as 0.1.0 says 0.1.0 (the container
+image and the pipelines `cgy init --ci` writes take the version from it).
 
 ## The first release: 0.1.0, by hand
 
@@ -46,16 +49,17 @@ nothing.
 Do these steps in this order.
 
 1. **Publish 0.1.0.** This needs someone with publish rights in the
-   `@cognigy` npm organisation (2FA). Run it on the `main` commit to release:
+   `@cognigy` npm organisation (2FA), on Node.js 24 or later. Run it on the
+   `main` commit to release; its `package.json` already says 0.1.0:
 
    ```bash
+   npm whoami                               # logged in to npmjs.com? Otherwise: npm login
    git switch --detach <commit>
    npm ci --ignore-scripts
-   npm version 0.1.0 --no-git-tag-version   # only in this checkout
    cp package-lock.json npm-shrinkwrap.json
-   npm pack --dry-run   # dist/, package.json, README.md, LICENSE, npm-shrinkwrap.json; no source maps
+   npm pack --dry-run   # cognigy-cgy-0.1.0.tgz: dist/, package.json, README.md, LICENSE, npm-shrinkwrap.json
    npm publish --access public              # builds (prepack); asks for the 2FA code
-   git checkout -- package.json package-lock.json && rm npm-shrinkwrap.json
+   rm npm-shrinkwrap.json
    ```
 
    This publish has no provenance: npm makes provenance only in CI. Every
@@ -89,19 +93,23 @@ Do these steps in this order.
 
 ## Repository settings
 
-- **The `npm` environment.** GitHub creates it on the first run of the
-  release job. Limit its *Deployment branches* to `main`.
-- **The `main` ruleset.**
-  - Require the status checks of `ci.yml` (both Node versions), so that a
-    failing pull request cannot be merged.
-  - Allow the bypass app (`BYPASS_BRANCH_PROTECTION_APP_ID`, an organisation
-    secret) to bypass it, for the release commit.
+- **The `npm` environment.** Create it before the first release (*Settings*
+  → *Environments* → *New environment*, name `npm`) and limit its
+  *Deployment branches* to `main`. Otherwise GitHub creates it on the first
+  run of the release job, without that limit.
+- **The `main` ruleset** is the organisation's "Main branch protection", the
+  same as for the other Cognigy repositories. The bypass app
+  (`BYPASS_BRANCH_PROTECTION_APP_ID`, an organisation secret) already
+  bypasses it, so the release commit can be pushed. It requires no status
+  checks: reviewers have to check that CI passed before they merge.
 
 ## When a release fails halfway
 
 - **The tag exists, but npm has no package.** The workflow didn't publish,
   and running it again does nothing, because the tag counts as released.
-  Publish that version by hand from the tag, as in step 1 but with
-  `npm version <x.y.z>`. Then create the GitHub release if it's missing.
+  Publish that version by hand from the tag, as in step 1: the tag already
+  has the version in `package.json`, so check out the tag
+  (`git switch --detach vx.y.z`) and do not run `npm version`. Then create
+  the GitHub release if it's missing.
 - **Unpublishing.** A published version can be unpublished only within 72
   hours, and its number can never be used again. Prefer a fix release.
