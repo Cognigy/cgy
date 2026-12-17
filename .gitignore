@@ -58,3 +58,6 @@ temp/
 # Cognigy package exports (contain encrypted credentials)
 *.zip
 dist-test/
+
+# Made by the release job from package-lock.json; never committed.
+npm-shrinkwrap.json

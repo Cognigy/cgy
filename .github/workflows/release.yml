@@ -1,19 +1,54 @@
 name: Release
 
-# Manual only until the npm release is set up (first version 0.1.0): a run
-# on push would tag a release before the package can be published.
+# Every push to main: semantic-release decides from the commits whether there
+# is a release (feat: minor, fix: patch, ...), publishes it to npm with
+# provenance, and commits CHANGELOG.md and the version back to main.
+# docs/releasing.md has the first release (0.1.0, by hand) and the setup.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: write
-  issues: write
-  pull-requests: write
+  contents: read
+
+# One release at a time; a waiting run is not cancelled, so no release is skipped.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
+  verify:
+    name: Lint, type-check, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run type-check
+      - run: npm test
+      - run: npm run build
+
   release:
     name: Release
+    needs: verify
     runs-on: ubuntu-latest
+    # npm's trusted publisher names this workflow and this environment.
+    environment: npm
+    # Only this job can mint the OIDC token npm accepts instead of a token
+    # (id-token), and push the release commit and tag (the app token). The
+    # tests and the linters, with all their dependencies, ran in verify.
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      id-token: write
     steps:
       # No credentials are kept in .git/config: semantic-release pushes with
       # GITHUB_TOKEN from its own step's environment.
@@ -23,27 +58,47 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Without a release tag semantic-release would start at 1.0.0: the first
+      # release, 0.1.0, is published by hand (docs/releasing.md).
+      - name: Check for the first release
+        id: first
+        run: |
+          if git tag --list 'v*' | grep -q .; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No release tag yet: publish 0.1.0 by hand first (docs/releasing.md). Nothing is released."
+            echo "released=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Node 26: semantic-release 26 needs it, and its npm (11.5.1 or newer)
+      # does trusted publishing. No registry-url: it would write an
+      # _authToken placeholder into .npmrc that shadows OIDC.
       - name: Setup Node.js
+        if: steps.first.outputs.released == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 'lts/*'
+          node-version: 26
 
       # Before the app token exists, and without install scripts: no
       # dependency code runs while the branch-protection-bypass token is around.
       - name: Install dependencies
+        if: steps.first.outputs.released == 'true'
         run: npm ci --ignore-scripts
 
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        if: steps.first.outputs.released == 'true'
         id: app-token
         with:
           app-id: ${{ secrets.BYPASS_BRANCH_PROTECTION_APP_ID }}
           private-key: ${{ secrets.BYPASS_BRANCH_PROTECTION_PRIVATE_KEY }}
 
+      # npm publish runs prepack (the build) and authenticates through OIDC
+      # (no NPM_TOKEN); the tarball carries npm-shrinkwrap.json, so a global
+      # install gets the dependency versions that were tested.
       - name: Release
+        if: steps.first.outputs.released == 'true'
         env:
           # App token, so the release commit can be pushed to a protected main
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-          # If publishing to npm, uncomment and add NPM_TOKEN secret
-          # NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         # --no-install: the locked semantic-release, never a download.
         run: npx --no-install semantic-release
