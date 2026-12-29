@@ -95,7 +95,8 @@ Do these steps in this order.
 
 - **The `npm` environment.** Create it before the first release (*Settings*
   → *Environments* → *New environment*, name `npm`) and limit its
-  *Deployment branches* to `main`. Otherwise GitHub creates it on the first
+  *Deployment branches* to `main`, and switch off *Allow administrators to
+  bypass configured protection rules*. Otherwise GitHub creates it on the first
   run of the release job, without that limit.
 - **The `main` ruleset** is the organisation's "Main branch protection", the
   same as for the other Cognigy repositories. The bypass app
