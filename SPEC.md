@@ -179,6 +179,13 @@ File rules:
 
 - Folder names are slugs of the resource name; on a clash the later resource
   gets a short id suffix. Node files carry a short id because labels repeat.
+- A locale name in a file name (`instructions.<locale>.md`, Code node
+  sources) stays as it is when it has only letters, digits, `-` and `_`
+  (`en-US`); any other name is slugged. Two locales with the same file-name
+  part (ignoring case) get a number (`en-us-2`).
+- `pull` writes only inside the resource folders. A path that would leave
+  them (an absolute path, a `.` or `..` part, a backslash) stops the pull
+  before anything is written (exit 1, `pull.unsafe_path`).
 - Every YAML file starts with `$kind:` (the platform's resource type; `$`
   because resources such as flows have their own `kind` field); all other
   keys are sorted; lines are never folded.

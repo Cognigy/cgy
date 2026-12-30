@@ -7,7 +7,7 @@ import { parse } from 'yaml';
 import { unpack } from '../src/api/packages.js';
 import { MANAGED_ROOTS, connectionVariable, renderFiles, serialize, slug, toYaml } from '../src/project/files.js';
 import { buildKeyMap, leftoverIds, normalizePackage } from '../src/project/normalize.js';
-import { writeFileSet } from '../src/project/writer.js';
+import { insideManagedRoots, writeFileSet } from '../src/project/writer.js';
 import { samplePackage, zipPackage } from './fixtures/package.js';
 
 test('two exports of the same state normalize to identical documents (R4)', () => {
@@ -132,4 +132,44 @@ test('writer: adds, changes, deletes, keeps .gitkeep, removes empty folders', ()
   const dry = writeFileSet(root, files, MANAGED_ROOTS, true);
   assert.deepEqual(dry.changed, ['skills/refunds/instructions.md']);
   assert.equal(readFileSync(join(root, 'skills', 'refunds', 'instructions.md'), 'utf8'), 'edited', 'dry run writes nothing');
+});
+
+test('locale names become safe file-name parts: usual ones stay, others are slugged, clashes get a number', () => {
+  const docs = normalizePackage(samplePackage());
+  const agent = docs.find((d) => d.type === 'aiAgentV2')?.doc as { localizedData: Array<Record<string, unknown>> };
+  const base = agent.localizedData[0] as Record<string, unknown>;
+  agent.localizedData = ['en-US', '../../../escape', 'a/b', 'en-us', 'EN US'].map((name, i) => ({
+    ...base,
+    localeReferenceId: `localeRef:${name}`,
+    instructions: `text ${i}`,
+  }));
+  const files = renderFiles(docs);
+  const instructions = [...files.keys()].filter((path) => path.startsWith('agents/') && path.includes('/instructions.')).sort();
+  assert.deepEqual(instructions.map((path) => path.slice(path.lastIndexOf('/') + 1)), [
+    'instructions.a-b.md',
+    'instructions.en-US.md',
+    'instructions.en-us-2.md',
+    'instructions.en-us-3.md',
+    'instructions.escape.md',
+  ]);
+  // Every file still says what it is: five locales, five files, none overwritten.
+  assert.deepEqual(instructions.map((path) => (files.get(path) as { text: string }).text).sort(), ['text 0', 'text 1', 'text 2', 'text 3', 'text 4']);
+  assert.ok([...files.keys()].every((path) => insideManagedRoots(path, MANAGED_ROOTS)));
+});
+
+test('the writer refuses a path outside the resource folders and writes nothing', () => {
+  const root = mkdtempSync(join(tmpdir(), 'cgy-unsafe-'));
+  for (const path of ['agents/x/../../../escape.md', '../escape.md', '/tmp/escape.md', 'agents/x\\..\\y.md', 'agents//x.md', 'elsewhere/x.yaml']) {
+    const files = new Map([
+      ['agents/ok/agent.yaml', { kind: 'text' as const, text: 'ok' }],
+      [path, { kind: 'text' as const, text: 'escape' }],
+    ]);
+    assert.throws(() => writeFileSet(root, files, MANAGED_ROOTS), (err: Error & { code?: string; details?: { paths: string[] } }) => {
+      assert.equal(err.code, 'pull.unsafe_path');
+      assert.deepEqual(err.details?.paths, [path]);
+      return true;
+    });
+  }
+  assert.equal(existsSync(join(root, 'agents')), false, 'nothing was written');
+  assert.equal(existsSync(join(root, '..', 'escape.md')), false);
 });
