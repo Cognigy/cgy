@@ -1,6 +1,6 @@
 {
   "name": "@cognigy/cgy",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "NiCE Cognigy CLI: git-native CLI to pull, plan, apply, test and release NiCE Cognigy projects",
   "type": "module",
   "bin": {
